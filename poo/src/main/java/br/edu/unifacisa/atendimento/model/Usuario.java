@@ -41,7 +41,7 @@ public abstract class Usuario {
     }
 
     public void setEmail(String email) {
-        if (email == null || email.isBlank()) throw new IllegalArgumentException("Email -e obrigatório");
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("Email é obrigatório");
 
         if (!email.contains("@")) throw new IllegalArgumentException("Email inválido");
 
