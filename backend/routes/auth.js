@@ -3,65 +3,82 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const db = require('../db.js');
+const Usuario = require('../models/Usuario');
+const authMiddleware = require('../middleware/auth');
 const router = express.Router();
 
 // POST /api/auth/register
-router.post('/register', async (req, res) => {
+router.post('/register',
+    authMiddleware,
+    authMiddleware.permitir('secretaria'),
+    async (req, res) => {
     try {
-        const { name, email, password, role } = req.body;
+        const nome = req.body.nome ?? req.body.name;
+        const email = req.body.email?.trim().toLowerCase();
+        const senha = req.body.senha ?? req.body.password;
+        const perfil = req.body.perfil ?? req.body.role;
+        const crm = req.body.crm ?? null;
+        const especialidade = req.body.especialidade ?? null;
+        const cpf = req.body.cpf ?? null;
+        const telefone = req.body.telefone ?? null;
 
-        if (!name || !email || !password || !role) {
+        if (!nome || !email || !senha || !perfil) {
             return res.status(400).json({
-                error: 'Missing required fields'
+                error: 'Nome, e-mail, senha e perfil sao obrigatorios'
+                }
+            );
+        }
+
+        if (nome.trim().length === 0) {
+            return res.status(400).json({
+                error: 'Nome obrigatorio'
             });
         }
 
-        if (email !== email.toLowerCase()) {
+        if (typeof senha !== 'string' || senha.length < 6) {
             return res.status(400).json({
-                error: 'Email must be all lowercase'
+                error: 'A senha deve ter no minimo 6 caracteres'
             });
         }
 
-        if (password.length() < 6) {
+        if (!['paciente', 'medico', 'secretaria'].includes(perfil)) {
             return res.status(400).json({
-                error: 'Minimal length of password is 6 characters'
+                error: 'Perfil invalido'
             });
         }
 
-        if (role !== 'paciente' && role !== 'medico' && role !== 'secretaria') {
+        if (await Usuario.findByEmail(email)) {
             return res.status(400).json({
-                error: 'Invalid role'
-            })
-        }
-
-        const [existing] = await db.query(
-            'SELECT id FROM usuarios WHERE email = ?',
-            [email]
-        );
-
-        if (existing.length) {
-            return res.status(409).json({
-                error: 'Email already registered'
+                error: 'E-mail ja cadastrado'
             });
         }
 
-        const passwordHash = await bcrypt.hash(password, 12);
-
-        const [result] = await db.query(
-            "INSERT INTO usuarios (nome, email, senha, perfil) VALUES (?, ?, ?, ?)",
-            [name, email, passwordHash, role]
-        );
+        const senhaHash = await bcrypt.hash(senha, 10);
+        const userId = await Usuario.create({
+            nome: nome.trim(),
+            email,
+            senha: senhaHash,
+            perfil,
+            crm: perfil === 'medico' ? crm : null,
+            especialidade: perfil === 'medico' ? especialidade : null,
+            cpf: perfil === 'paciente' ? cpf : null,
+            telefone: perfil === 'paciente' ? telefone : null
+        });
 
         res.status(201).json({
-            message: 'User registered successfully',
-            userId: result.insertId
+            message: 'Usuario cadastrado com sucesso',
+            userId
         });
 
     } catch (error) {
-        console.error(error);
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({
+                error: 'E-mail ou CPF ja cadastrado'
+            });
+        }
 
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel cadastrar o usuario'
         });
     }
 });
@@ -70,11 +87,12 @@ router.post('/register', async (req, res) => {
 // POST /api/auth/login
 router.post('/login', async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const email = req.body.email?.trim().toLowerCase();
+        const senha = req.body.senha ?? req.body.password;
 
-        if (!email || !password) {
+        if (!email || !senha) {
             return res.status(400).json({
-                error: 'Email and password are required'
+                error: 'E-mail e senha sao obrigatorios'
             });
         }
 
@@ -85,79 +103,53 @@ router.post('/login', async (req, res) => {
 
         if (!users.length) {
             return res.status(401).json({
-                error: 'Invalid credentials'
+                error: 'E-mail ou senha invalidos'
             });
         }
 
         const user = users[0];
 
         const validPassword = await bcrypt.compare(
-            password,
+            senha,
             user.senha
         );
 
         if (!validPassword) {
             return res.status(401).json({
-                error: 'Invalid credentials'
+                error: 'E-mail ou senha invalidos'
             });
         }
 
         const token = jwt.sign(
             {
                 id: user.id,
-                email: user.email,
                 perfil: user.perfil
             },
             process.env.JWT_SECRET,
             {
-                expiresIn: process.env.JWT_EXPIRES_IN || '1d'
+                expiresIn: '1d'
             }
         );
 
         res.json({
-            message: 'Authentication successful',
+            message: 'Login realizado com sucesso',
             token
         });
 
     } catch (error) {
-        console.error(error);
-
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel realizar o login'
         });
     }
 });
 
 
 // GET /api/auth/verify
-router.get('/verify', (req, res) => {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({
-            error: 'Authentication required'
-        });
-    }
-
-    const token = authHeader.split(' ')[1];
-
-    try {
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
-
-        res.json({
-            authenticated: true,
-            user: decoded
-        });
-
-    } catch (error) {
-        res.status(401).json({
-            authenticated: false,
-            error: 'Invalid or expired token'
-        });
-    }
+router.get('/verify', authMiddleware, (req, res) => {
+    res.json({
+        authenticated: true,
+        user: req.user
+    });
 });
 
 module.exports = router;

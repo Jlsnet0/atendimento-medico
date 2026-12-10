@@ -34,21 +34,53 @@ const Consulta = {
     },
 
     async findByPaciente(pacienteId) {
-        const [rows] = await db.query(
-            'SELECT * FROM consultas WHERE paciente_id = ?',
-            [pacienteId]
-        );
+        const [rows] = await db.query(`
+            SELECT
+                c.*,
+                p.nome AS paciente_nome,
+                m.nome AS medico_nome,
+                m.especialidade AS medico_especialidade
+            FROM consultas c
+            INNER JOIN usuarios p ON c.paciente_id = p.id
+            INNER JOIN usuarios m ON c.medico_id = m.id
+            WHERE c.paciente_id = ?
+        `, [pacienteId]);
 
         return rows;
     },
 
     async findByMedico(medicoId) {
-        const [rows] = await db.query(
-            'SELECT * FROM consultas WHERE medico_id = ?',
-            [medicoId]
-        );
+        const [rows] = await db.query(`
+            SELECT
+                c.*,
+                p.nome AS paciente_nome,
+                m.nome AS medico_nome,
+                m.especialidade AS medico_especialidade
+            FROM consultas c
+            INNER JOIN usuarios p ON c.paciente_id = p.id
+            INNER JOIN usuarios m ON c.medico_id = m.id
+            WHERE c.medico_id = ?
+        `, [medicoId]);
 
         return rows;
+    },
+
+    async findConflict(medicoId, dataHora, consultaId = null) {
+        let sql = `
+            SELECT id
+            FROM consultas
+            WHERE medico_id = ?
+              AND data_hora = ?
+        `;
+        const params = [medicoId, dataHora];
+
+        if (consultaId !== null) {
+            sql += ' AND id <> ?';
+            params.push(consultaId);
+        }
+
+        const [rows] = await db.query(sql, params);
+        return rows[0] || null;
     },
 
     async create(consulta) {
@@ -81,15 +113,17 @@ const Consulta = {
     async update(id, consulta) {
         const {
             data_hora,
+            status,
             observacoes
         } = consulta;
 
         const [result] = await db.query(
             `UPDATE consultas SET
                 data_hora = ?,
+                status = ?,
                 observacoes = ?
             WHERE id = ?`,
-            [data_hora, observacoes || null, id]
+            [data_hora, status || 'agendada', observacoes || null, id]
         );
 
         return result.affectedRows > 0;

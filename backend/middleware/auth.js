@@ -6,7 +6,7 @@ function authMiddleware(req, res, next) {
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({
-            error: 'Authentication required'
+            error: 'Token de autenticacao obrigatorio'
         });
     }
 
@@ -24,9 +24,19 @@ function authMiddleware(req, res, next) {
 
     } catch (error) {
         return res.status(401).json({
-            error: 'Invalid or expired token'
+            error: 'Token invalido ou expirado'
         });
     }
 }
+
+authMiddleware.permitir = (...perfisPermitidos) => (req, res, next) => {
+    if (!req.user || !perfisPermitidos.includes(req.user.perfil)) {
+        return res.status(403).json({
+            error: 'Permissao negada'
+        });
+    }
+
+    next();
+};
 
 module.exports = authMiddleware;

@@ -20,7 +20,7 @@ router.post('/', async (req, res) => {
     try {
         if (req.user.perfil !== 'secretaria') {
             return res.status(403).json({
-                error: 'Permission denied'
+                error: 'Permissao negada'
             });
         }
 
@@ -28,7 +28,7 @@ router.post('/', async (req, res) => {
 
         if (!paciente_id || !medico_id || !data_hora) {
             return res.status(400).json({
-                error: 'Paciente, médico and data_hora are required'
+                error: 'Paciente, medico e data_hora sao obrigatorios'
             });
         }
 
@@ -37,19 +37,25 @@ router.post('/', async (req, res) => {
 
         if (!paciente || paciente.perfil !== 'paciente') {
             return res.status(400).json({
-                error: 'Invalid patient'
+                error: 'Paciente invalido'
             });
         }
 
         if (!medico || medico.perfil !== 'medico') {
             return res.status(400).json({
-                error: 'Invalid doctor'
+                error: 'Medico invalido'
             });
         }
 
         if (isNaN(Date.parse(data_hora))) {
             return res.status(400).json({
-                error: 'Invalid appointment date'
+                error: 'Data e hora invalidas'
+            });
+        }
+
+        if (await Consulta.findConflict(medico_id, data_hora)) {
+            return res.status(400).json({
+                error: 'O medico ja possui consulta neste horario'
             });
         }
 
@@ -66,16 +72,14 @@ router.post('/', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
-
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({
-                error: 'Doctor already has an appointment at this time'
+            return res.status(400).json({
+                error: 'O medico ja possui consulta neste horario'
             });
         }
 
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel agendar a consulta'
         });
     }
 });
@@ -105,20 +109,46 @@ router.get('/', async (req, res) => {
 
         } else {
             return res.status(403).json({
-                error: 'Permission denied'
+                error: 'Permissao negada'
             });
         }
 
         res.json(consultas);
 
     } catch (error) {
-        console.error(error);
-
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel listar as consultas'
         });
     }
 });
+
+router.get('/medico',
+    authMiddleware.permitir('medico'),
+    async (req, res) => {
+        try {
+            const consultas = await Consulta.findByMedico(req.user.id);
+            res.status(200).json(consultas);
+        } catch (error) {
+            res.status(500).json({
+                error: 'Nao foi possivel listar a agenda'
+            });
+        }
+    }
+);
+
+router.get('/minhas',
+    authMiddleware.permitir('paciente'),
+    async (req, res) => {
+        try {
+            const consultas = await Consulta.findByPaciente(req.user.id);
+            res.status(200).json(consultas);
+        } catch (error) {
+            res.status(500).json({
+                error: 'Nao foi possivel listar as consultas'
+            });
+        }
+    }
+);
 
 
 // ==========================================
@@ -131,7 +161,7 @@ router.patch('/:id/remarcar', async (req, res) => {
     try {
         if (req.user.perfil !== 'secretaria') {
             return res.status(403).json({
-                error: 'Permission denied'
+                error: 'Permissao negada'
             });
         }
 
@@ -153,12 +183,23 @@ router.patch('/:id/remarcar', async (req, res) => {
 
         if (consulta.status !== 'agendada') {
             return res.status(400).json({
-                error: 'Only scheduled appointments can be rescheduled'
+                error: 'Apenas consultas agendadas podem ser remarcadas'
+            });
+        }
+
+        if (await Consulta.findConflict(
+            consulta.medico_id,
+            data_hora,
+            req.params.id
+        )) {
+            return res.status(400).json({
+                error: 'O medico ja possui consulta neste horario'
             });
         }
 
         await Consulta.update(req.params.id, {
             data_hora,
+            status: 'agendada',
             observacoes: consulta.observacoes
         });
 
@@ -167,16 +208,14 @@ router.patch('/:id/remarcar', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
-
         if (error.code === 'ER_DUP_ENTRY') {
-            return res.status(409).json({
-                error: 'Doctor already has an appointment at this time'
+            return res.status(400).json({
+                error: 'O medico ja possui consulta neste horario'
             });
         }
 
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel remarcar a consulta'
         });
     }
 });
@@ -192,7 +231,7 @@ router.patch('/:id/cancelar', async (req, res) => {
     try {
         if (req.user.perfil !== 'secretaria') {
             return res.status(403).json({
-                error: 'Permission denied'
+                error: 'Permissao negada'
             });
         }
 
@@ -206,7 +245,7 @@ router.patch('/:id/cancelar', async (req, res) => {
 
         if (consulta.status !== 'agendada') {
             return res.status(400).json({
-                error: 'Only scheduled appointments can be cancelled'
+                error: 'Apenas consultas agendadas podem ser canceladas'
             });
         }
 
@@ -217,10 +256,70 @@ router.patch('/:id/cancelar', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        res.status(500).json({
+            error: 'Nao foi possivel cancelar a consulta'
+        });
+    }
+});
+
+// ==========================================
+// RF04 - Alter situation and observations
+// PATCH /api/consultas/:id
+// Permission: Secretaria
+// ==========================================
+
+router.patch('/:id', async (req, res) => {
+    try {
+        if (req.user.perfil !== 'secretaria') {
+            return res.status(403).json({
+                error: 'Permissao negada'
+            });
+        }
+
+        const consulta = await Consulta.findById(req.params.id);
+        if (!consulta) {
+            return res.status(404).json({
+                error: 'Consulta nao encontrada'
+            });
+        }
+
+        const status = req.body.status ?? consulta.status;
+        const dataHora = req.body.data_hora ?? consulta.data_hora;
+        const observacoes = Object.prototype.hasOwnProperty.call(
+            req.body,
+            'observacoes'
+        ) ? req.body.observacoes : consulta.observacoes;
+
+        if (!['agendada', 'realizada', 'cancelada'].includes(status)) {
+            return res.status(400).json({
+                error: 'Status invalido'
+            });
+        }
+
+        if (isNaN(Date.parse(dataHora))) {
+            return res.status(400).json({
+                error: 'Data e hora invalidas'
+            });
+        }
+
+        await Consulta.update(req.params.id, {
+            data_hora: dataHora,
+            status,
+            observacoes
+        });
+
+        res.status(200).json({
+            message: 'Consulta alterada com sucesso'
+        });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({
+                error: 'O medico ja possui consulta neste horario'
+            });
+        }
 
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel alterar a consulta'
         });
     }
 });
@@ -236,7 +335,7 @@ router.patch('/:id/atendimento', async (req, res) => {
     try {
         if (req.user.perfil !== 'medico') {
             return res.status(403).json({
-                error: 'Permission denied'
+                error: 'Permissao negada'
             });
         }
 
@@ -268,11 +367,9 @@ router.patch('/:id/atendimento', async (req, res) => {
             });
         }
 
-        // Update observations and status
-        await Consulta.updateStatus(req.params.id, 'realizada');
-
         await Consulta.update(req.params.id, {
             data_hora: consulta.data_hora,
+            status: 'realizada',
             observacoes: observacoes.trim()
         });
 
@@ -281,10 +378,8 @@ router.patch('/:id/atendimento', async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
-
         res.status(500).json({
-            error: 'Internal server error'
+            error: 'Nao foi possivel registrar o atendimento'
         });
     }
 });

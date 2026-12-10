@@ -34,10 +34,10 @@ const Usuario = {
             email,
             senha,
             perfil,
-            crm,
-            especialidade,
-            cpf,
-            telefone
+            crm = null,
+            especialidade = null,
+            cpf = null,
+            telefone = null
         } = usuario;
 
         const [result] = await db.query(
