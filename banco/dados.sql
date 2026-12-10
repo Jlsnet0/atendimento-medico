@@ -1,12 +1,12 @@
 use atendimento_medico;
 
 INSERT INTO usuarios (nome, email, senha, perfil, crm, especialidade, cpf, telefone) VALUES
-  ('Marta Oliveira', 'marta.secretaria@clinica.com', '123456', 'secretaria', NULL, NULL, NULL, NULL),
-  ('Dr. Carlos Mendes', 'carlos.mendes@clinica.com', '123456', 'medico', 'CRM-PB 12345', 'Cardiologia', NULL, NULL),
-  ('Dra. Helena Souza', 'helena.souza@clinica.com', '123456', 'medico', 'CRM-PB 23456', 'Pediatria', NULL, NULL),
-  ('João Silva', 'joao.silva@email.com', '123456', 'paciente', NULL, NULL, '12345678909', '(83) 99999-0001'),
-  ('Maria Santos', 'maria.santos@email.com', '123456', 'paciente', NULL, NULL, '23456789092', '(83) 99999-0002'),
-  ('Pedro Lima', 'pedro.lima@email.com', '123456', 'paciente', NULL, NULL, '34567890175', '(83) 99999-0003');
+  ('Marta Oliveira', 'marta.secretaria@clinica.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'secretaria', NULL, NULL, NULL, NULL),
+  ('Dr. Carlos Mendes', 'carlos.mendes@clinica.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'medico', 'CRM-PB 12345', 'Cardiologia', NULL, NULL),
+  ('Dra. Helena Souza', 'helena.souza@clinica.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'medico', 'CRM-PB 23456', 'Pediatria', NULL, NULL),
+  ('João Silva', 'joao.silva@email.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'paciente', NULL, NULL, '12345678909', '(83) 99999-0001'),
+  ('Maria Santos', 'maria.santos@email.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'paciente', NULL, NULL, '23456789092', '(83) 99999-0002'),
+  ('Pedro Lima', 'pedro.lima@email.com', '$2a$10$V9ytWGMZupl/s33K2bNTiOxhYgHXCg12kAa.nwlsF3ywfoiGP79DK', 'paciente', NULL, NULL, '34567890175', '(83) 99999-0003');
 
 INSERT INTO consultas (paciente_id, medico_id, data_hora, status, observacoes) VALUES
   ((SELECT id FROM usuarios WHERE email = 'joao.silva@email.com'),
