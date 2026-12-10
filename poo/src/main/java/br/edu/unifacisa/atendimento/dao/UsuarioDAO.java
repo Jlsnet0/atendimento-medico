@@ -22,19 +22,19 @@ public class UsuarioDAO implements Dao<Usuario> {
 
         String senhaHash = gerarHashSeNecessario(entidade.getSenha());
 
-        try (Connection connection = ConexaoBD.getConnection();
-             PreparedStatement preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
-            preparedStatement.setString(1, entidade.getNome());
-            preparedStatement.setString(2, entidade.getEmail());
-            preparedStatement.setString(3, senhaHash);
-            preparedStatement.setString(4, entidade.getPerfil().getValor());
+        try (Connection conn = ConexaoBD.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
+            ps.setString(1, entidade.getNome());
+            ps.setString(2, entidade.getEmail());
+            ps.setString(3, senhaHash);
+            ps.setString(4, entidade.getPerfil().getValor());
 
-            preencherCampos(preparedStatement, entidade, 5);
+            preencherCampos(ps, entidade, 5);
 
-            preparedStatement.executeUpdate();
+            ps.executeUpdate();
             entidade.setSenha(senhaHash);
 
-            try (ResultSet keys = preparedStatement.getGeneratedKeys()){
+            try (ResultSet keys = ps.getGeneratedKeys()){
                 if (keys.next()) {
                     entidade.setId(keys.getInt(1));
                 }
@@ -51,16 +51,16 @@ public class UsuarioDAO implements Dao<Usuario> {
 
         String senhaHash = gerarHashSeNecessario(entidade.getSenha());
 
-        try (Connection connection = ConexaoBD.getConnection();
-        PreparedStatement preparedStatement = connection.prepareStatement(sql)){
+        try (Connection conn = ConexaoBD.getConnection();
+        PreparedStatement ps = conn.prepareStatement(sql)){
 
-            preparedStatement.setString(1, entidade.getNome());
-            preparedStatement.setString(2, entidade.getEmail());
-            preparedStatement.setString(3, senhaHash);
-            preencherCampos(preparedStatement, entidade, 4);
-            preparedStatement.setInt(8, entidade.getId());
-            
-            preparedStatement.executeUpdate();
+            ps.setString(1, entidade.getNome());
+            ps.setString(2, entidade.getEmail());
+            ps.setString(3, senhaHash);
+            preencherCampos(ps, entidade, 4);
+            ps.setInt(8, entidade.getId());
+
+            ps.executeUpdate();
             entidade.setSenha(senhaHash);
         } catch (SQLException e){
             throw new PersistenciaException("Erro ao atualizar usuário.", e);
@@ -149,29 +149,29 @@ public class UsuarioDAO implements Dao<Usuario> {
         return BCrypt.hashpw(senha, BCrypt.gensalt(10));
     }
 
-    private void preencherCampos(PreparedStatement preparedStatement, Usuario usuario, int indiceInicial) throws SQLException {
+    private void preencherCampos(PreparedStatement ps, Usuario usuario, int indiceInicial) throws SQLException {
 
         if (usuario instanceof Medico medico){
-            preparedStatement.setString(indiceInicial, medico.getCrm());
-            preparedStatement.setString(indiceInicial + 1, medico.getEspecialidade());
-            preparedStatement.setNull(indiceInicial + 2, Types.VARCHAR);
-            preparedStatement.setNull(indiceInicial + 3, Types.VARCHAR);
+            ps.setString(indiceInicial, medico.getCrm());
+            ps.setString(indiceInicial + 1, medico.getEspecialidade());
+            ps.setNull(indiceInicial + 2, Types.VARCHAR);
+            ps.setNull(indiceInicial + 3, Types.VARCHAR);
         }
         else if (usuario instanceof Paciente paciente) {
-            preparedStatement.setNull(indiceInicial, Types.VARCHAR);
-            preparedStatement.setNull(indiceInicial + 1, Types.VARCHAR);
-            preparedStatement.setString(indiceInicial + 2, paciente.getCpf());
+            ps.setNull(indiceInicial, Types.VARCHAR);
+            ps.setNull(indiceInicial + 1, Types.VARCHAR);
+            ps.setString(indiceInicial + 2, paciente.getCpf());
             if (paciente.getTelefone() != null){
-                preparedStatement.setString(indiceInicial + 3, paciente.getTelefone());
+                ps.setString(indiceInicial + 3, paciente.getTelefone());
             }
             else {
-                preparedStatement.setNull(indiceInicial + 3, Types.VARCHAR);
+                ps.setNull(indiceInicial + 3, Types.VARCHAR);
             }
         } else {
-            preparedStatement.setNull(indiceInicial, Types.VARCHAR);
-            preparedStatement.setNull(indiceInicial + 1, Types.VARCHAR);
-            preparedStatement.setNull(indiceInicial + 2, Types.VARCHAR);
-            preparedStatement.setNull(indiceInicial + 3, Types.VARCHAR);
+            ps.setNull(indiceInicial, Types.VARCHAR);
+            ps.setNull(indiceInicial + 1, Types.VARCHAR);
+            ps.setNull(indiceInicial + 2, Types.VARCHAR);
+            ps.setNull(indiceInicial + 3, Types.VARCHAR);
         }
     }
 
