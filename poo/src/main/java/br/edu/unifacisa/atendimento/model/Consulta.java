@@ -1,5 +1,7 @@
 package br.edu.unifacisa.atendimento.model;
 
+import br.edu.unifacisa.atendimento.exception.RegraNegocioException;
+
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -70,6 +72,38 @@ public class Consulta {
 
     public void setObservacoes(String observacoes) {
         this.observacoes = observacoes; // opcional
+    }
+
+    public void cancelar(){
+        if (this.status != StatusConsulta.AGENDADA) {
+            throw  new RegraNegocioException("Não é possível cancelar uma consulta com status '" + this.status.getValor() + "'.");
+        }
+
+        this.status = StatusConsulta.CANCELADA;
+    }
+
+    public void registrarAtendimento(Medico medico, String observacoes){
+        if (this.status != StatusConsulta.AGENDADA){
+            throw  new RegraNegocioException("Não é possível registrar uma consulta com status '" + this.status.getValor() + "'.");
+        }
+
+        if (medico == null || !mesmoMedico(medico)){
+            throw new RegraNegocioException("Somente o médico associado à consulta pode registrar o atendimento.");
+        }
+
+        if (observacoes == null || observacoes.isBlank()){
+            throw new RegraNegocioException("As observações são obrigatórias para marcar a consulta como realizada.");
+        }
+
+        this.observacoes = observacoes.trim();
+        this.status = StatusConsulta.REALIZADA;
+    }
+
+    public boolean mesmoMedico(Medico outro){
+        if (this.medico.getId() > 0 && outro.getId() > 0){
+            return this.medico.getId() == outro.getId();
+        }
+        return this.medico.getEmail().equalsIgnoreCase(outro.getEmail());
     }
 
     @Override
