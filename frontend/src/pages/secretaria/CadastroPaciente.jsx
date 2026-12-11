@@ -1,13 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../services/api'
 
-const vazio = {
-  nome: '',
-  cpf: '',
-  dataNascimento: '',
-  telefone: '',
-  email: '',
-}
+const vazio = { nome: '', email: '', senha: '', cpf: '', telefone: '' }
 
 export default function CadastroPaciente() {
   const [form, setForm] = useState(vazio)
@@ -20,20 +14,30 @@ export default function CadastroPaciente() {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    setMensagem(null)
-    setLoading(true)
+        const cpf = form.cpf.replace(/\D/g, '')
+    if (cpf.length !== 11) {
+      setMensagem({ tipo: 'erro', texto: 'O CPF deve ter 11 dígitos.' })
+      return
+    }
 
+    setLoading(true)
     try {
-      await api.post('/pacientes', {
-        ...form,
-        cpf: form.cpf.replace(/\D/g, ''),
+      const { data } = await api.post('/auth/register', {
+        nome: form.nome,
+        email: form.email,
+        senha: form.senha,
+        perfil: 'paciente',
+        cpf,
         telefone: form.telefone.replace(/\D/g, ''),
       })
-      setMensagem({ tipo: 'sucesso', texto: 'Paciente cadastrado com sucesso.' })
+      setMensagem({
+        tipo: 'sucesso',
+        texto: `Paciente cadastrado com sucesso. ID: ${data.userId}`,
+      })
       setForm(vazio)
     } catch (err) {
       const texto =
-        err.response?.data?.message ?? 'Não foi possível cadastrar o paciente.'
+        err.response?.data?.error ?? 'Não foi possível cadastrar o paciente.'
       setMensagem({ tipo: 'erro', texto })
     } finally {
       setLoading(false)
@@ -62,24 +66,12 @@ export default function CadastroPaciente() {
         </label>
 
         <label>
-          Data de nascimento
-          <input
-            type="date"
-            name="dataNascimento"
-            value={form.dataNascimento}
-            onChange={handleChange}
-            required
-          />
-        </label>
-
-        <label>
           Telefone
           <input
             name="telefone"
             value={form.telefone}
             onChange={handleChange}
             placeholder="(83) 90000-0000"
-            required
           />
         </label>
 
@@ -90,11 +82,24 @@ export default function CadastroPaciente() {
             name="email"
             value={form.email}
             onChange={handleChange}
+            required
+          />
+        </label>
+
+        <label>
+          Senha inicial (mínimo 6 caracteres)
+          <input
+            type="password"
+            name="senha"
+            value={form.senha}
+            onChange={handleChange}
+            minLength={6}
+            required
           />
         </label>
 
         {mensagem && (
-          <p className={mensagem.tipo === 'erro' ? 'login-error' : 'sec-sucesso'}>
+          <p className={mensagem.tipo === 'erro' ? 'sec-erro' : 'sec-sucesso'}>
             {mensagem.texto}
           </p>
         )}

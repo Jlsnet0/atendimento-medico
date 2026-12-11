@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
+  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api',
 })
 
 api.interceptors.request.use((config)=>{
@@ -18,7 +18,7 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status
-    const isLoginRequest = error.config?.url?.includes('/login')
+    const isLoginRequest = error.config?.url?.includes('/auth/login')
 
     if(status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')

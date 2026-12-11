@@ -4,6 +4,7 @@ import PrivateRoute from './components/PrivateRoute'
 import SecretariaLayout from './pages/secretaria/SecretariaLayout'
 import PainelSecretaria from './pages/secretaria/PainelSecretaria'
 import CadastroPaciente from './pages/secretaria/CadastroPaciente'
+import Agenda from './pages/secretaria/Agenda'
 
 function Home() {
   return <h1>Home</h1>
@@ -17,13 +18,14 @@ export default function App() {
   return (
     <>
       <nav>
-        <Link to="/home">Home</Link> | <Link to="/about">Sobre</Link> | <Link to="/Login">Login</Link>
+        <Link to="/Login">Login</Link>
       </nav>
 
       <Routes>
         <Route path="/secretaria" element={ <PrivateRoute> <SecretariaLayout /> </PrivateRoute> } >
         <Route index element={<PainelSecretaria />} /> 
-        <Route path="pacientes/novo" element={<CadastroPaciente />} /> </Route>
+        <Route path="pacientes/novo" element={<CadastroPaciente />} /> 
+        <Route path="agenda" element={<Agenda />} /> </Route>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />

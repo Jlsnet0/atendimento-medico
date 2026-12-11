@@ -9,19 +9,19 @@ export default function Login(){
     const savedEmail = localStorage.getItem('rememberedEmail') ?? ''
 
     const [email, setEmail] = useState('')
-    const [password, usePassword] = useState('')
+    const [senha, setSenha] = useState('')
     const [remember, setRemember] = useState(Boolean(savedEmail))
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
 
-    async function handleSubmit() {
+    async function handleSubmit(e) {
     e.preventDefault()
     setError('')
     setLoading(true)
 
     try {
-      const { data } = await api.post('/login', { email, password })
+      const { data } = await api.post('/auth/login', { email, senha })
 
       localStorage.removeItem('token')
       sessionStorage.removeItem('token')
@@ -65,8 +65,8 @@ export default function Login(){
           <input
             type="password"
             placeholder="Senha"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
             required
           />
         </label>
@@ -79,7 +79,7 @@ export default function Login(){
           Lembrar de mim
         </label>
 
-        <Link to="Forgot-password" classname="login-forgot">
+        <Link to="/forgot-password" className="login-forgot">
           Esqueceu a senha?
         </Link>
 
