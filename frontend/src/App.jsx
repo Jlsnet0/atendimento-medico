@@ -1,5 +1,9 @@
 import { Routes, Route, Link, Navigate } from 'react-router-dom'
 import Login from './pages/Login'
+import PrivateRoute from './components/PrivateRoute'
+import SecretariaLayout from './pages/secretaria/SecretariaLayout'
+import PainelSecretaria from './pages/secretaria/PainelSecretaria'
+import CadastroPaciente from './pages/secretaria/CadastroPaciente'
 
 function Home() {
   return <h1>Home</h1>
@@ -17,6 +21,9 @@ export default function App() {
       </nav>
 
       <Routes>
+        <Route path="/secretaria" element={ <PrivateRoute> <SecretariaLayout /> </PrivateRoute> } >
+        <Route index element={<PainelSecretaria />} /> 
+        <Route path="pacientes/novo" element={<CadastroPaciente />} /> </Route>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />

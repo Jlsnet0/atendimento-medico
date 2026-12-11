@@ -15,7 +15,7 @@ export default function Login(){
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
 
-    async function handleSubmit(e) {
+    async function handleSubmit() {
     e.preventDefault()
     setError('')
     setLoading(true)
@@ -35,7 +35,7 @@ export default function Login(){
         localStorage.removeItem('rememberedEmail')
       }
 
-      navigate('/home')
+      navigate('/secretaria')
     } catch (err) {
       setError('E-mail ou senha inválidos.')
     } finally {
