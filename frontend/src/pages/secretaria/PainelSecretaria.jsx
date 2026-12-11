@@ -1,28 +1,72 @@
+import { useEffect, useState } from 'react'
 import { FaUserInjured, FaCalendarCheck, FaUserMd } from 'react-icons/fa'
+import { api } from '../../services/api'
+import { hoje, partes } from '../../utils/datas'
 
-const resumo = [
-  { titulo: 'Consultas hoje', valor: 24, icone: <FaCalendarCheck /> },
-  { titulo: 'Pacientes aguardando', valor: 5, icone: <FaUserInjured /> },
-  { titulo: 'Médicos em atendimento', valor: 8, icone: <FaUserMd /> },
-]
-
-const pendencias = [
-  { id: 1, paciente: 'Ana Souza', assunto: 'Consulta - Cardiologia', status: 'Aguardando' },
-  { id: 2, paciente: 'Carlos Lima', assunto: 'Retorno - Clínico geral', status: 'Confirmada' },
-  { id: 3, paciente: 'Mariana Alves', assunto: 'Exame - Laboratório', status: 'Pendente' },
-]
+const rotuloStatus = {
+  agendada: 'Agendada',
+  realizada: 'Realizada',
+  cancelada: 'Cancelada',
+}
 
 export default function PainelSecretaria() {
+  const [consultas, setConsultas] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [erro, setErro] = useState('')
+
+  useEffect(() => {
+    let ativo = true
+
+    api
+      .get('/consultas')
+      .then((res) => {
+        if (ativo) setConsultas(res.data)
+      })
+      .catch(() => {
+        if (ativo) setErro('Erro ao carregar o painel.')
+      })
+      .finally(() => {
+        if (ativo) setLoading(false)
+      })
+
+    return () => {
+      ativo = false
+    }
+  }, [])
+
+  const hojeStr = hoje()
+  const deHoje = consultas
+    .filter((c) => partes(c.data_hora).dia === hojeStr)
+    .sort((a, b) => partes(a.data_hora).hora.localeCompare(partes(b.data_hora).hora))
+
+  const ativasHoje = deHoje.filter((c) => c.status !== 'cancelada')
+
+  const resumo = [
+    { titulo: 'Consultas hoje', valor: ativasHoje.length, icone: <FaCalendarCheck /> },
+    {
+      titulo: 'Pacientes aguardando',
+      valor: deHoje.filter((c) => c.status === 'agendada').length,
+      icone: <FaUserInjured />,
+    },
+    {
+      titulo: 'Médicos com consultas hoje',
+      valor: new Set(ativasHoje.map((c) => c.medico_id)).size,
+      icone: <FaUserMd />,
+    },
+  ]
+
   return (
     <>
       <h1>Painel da Secretaria</h1>
+
+      {erro && <p className="sec-erro">{erro}</p>}
 
       <section className="sec-cards">
         {resumo.map((item) => (
           <div className="sec-card" key={item.titulo}>
             <span className="sec-card-icon">{item.icone}</span>
             <div>
-              <strong>{item.valor}</strong>
+              <strong>{loading ? '...' : item.valor}</strong>
               <p>{item.titulo}</p>
             </div>
           </div>
@@ -31,24 +75,36 @@ export default function PainelSecretaria() {
 
       <section className="sec-table-box">
         <h2>Atendimentos de hoje</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Paciente</th>
-              <th>Assunto</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pendencias.map((p) => (
-              <tr key={p.id}>
-                <td>{p.paciente}</td>
-                <td>{p.assunto}</td>
-                <td>{p.status}</td>
+        {loading ? (
+          <p>Carregando...</p>
+        ) : deHoje.length === 0 ? (
+          <p>Nenhuma consulta para hoje.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Paciente</th>
+                <th>Médico</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {deHoje.map((c) => (
+                <tr key={c.id}>
+                  <td>{partes(c.data_hora).hora}</td>
+                  <td>{c.paciente_nome}</td>
+                  <td>{c.medico_nome}</td>
+                  <td>
+                    <span className={`sec-status sec-status-${c.status}`}>
+                      {rotuloStatus[c.status] ?? c.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </section>
     </>
   )
