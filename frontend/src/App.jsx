@@ -5,6 +5,7 @@ import SecretariaLayout from './pages/secretaria/SecretariaLayout'
 import PainelSecretaria from './pages/secretaria/PainelSecretaria'
 import CadastroPaciente from './pages/secretaria/CadastroPaciente'
 import Agenda from './pages/secretaria/Agenda'
+import PainelMedico from './pages/medico/PainelMedico'
 
 function Home() {
   return <h1>Home</h1>
@@ -21,8 +22,9 @@ export default function App() {
         <Link to="/Login">Login</Link>
       </nav>
 
+      <Route path="/medico" element={ <PrivateRoute perfil="medico"> <PainelMedico /> </PrivateRoute> } />
       <Routes>
-        <Route path="/secretaria" element={ <PrivateRoute> <SecretariaLayout /> </PrivateRoute> } >
+        <Route path="/secretaria" element={ <PrivateRoute perfil="secretaria"> <SecretariaLayout /> </PrivateRoute> } >
         <Route index element={<PainelSecretaria />} /> 
         <Route path="pacientes/novo" element={<CadastroPaciente />} /> 
         <Route path="agenda" element={<Agenda />} /> </Route>

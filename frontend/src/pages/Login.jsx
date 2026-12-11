@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { FaUserCircle, FaLock } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
 import { api } from '../services/api'
+import { perfilDoToken, rotaDoPerfil } from '../services/auth'
+
 import './Login.css'
 
 export default function Login(){
@@ -23,6 +25,12 @@ export default function Login(){
     try {
       const { data } = await api.post('/auth/login', { email, senha })
 
+      const destino = rotaDoPerfil[perfilDoToken(data.token)]
+        if (!destino) {
+          setError('Este perfil ainda não tem painel disponível.')
+          return
+      }
+
       localStorage.removeItem('token')
       sessionStorage.removeItem('token')
 
@@ -35,7 +43,7 @@ export default function Login(){
         localStorage.removeItem('rememberedEmail')
       }
 
-      navigate('/secretaria')
+      navigate(destino)
     } catch (err) {
       setError('E-mail ou senha inválidos.')
     } finally {
