@@ -6,15 +6,15 @@ import {
   FaHome,
 } from 'react-icons/fa'
 import './PainelSecretaria.css'
+import { logout } from '../../services/auth'
 
 export default function SecretariaLayout() {
   const navigate = useNavigate()
 
   function handleLogout() {
-    localStorage.removeItem('token')
-    sessionStorage.removeItem('token')
-    navigate('/login')
-  }
+  logout()
+  navigate('/login', { replace: true })
+}
 
   return (
     <div className="sec-layout">
