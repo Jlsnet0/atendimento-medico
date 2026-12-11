@@ -2,7 +2,6 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   FaUserInjured,
   FaCalendarCheck,
-  FaUserMd,
   FaSignOutAlt,
   FaHome,
 } from 'react-icons/fa'
@@ -30,9 +29,6 @@ export default function SecretariaLayout() {
           </NavLink>
           <NavLink to="/secretaria/pacientes/novo">
             <FaUserInjured /> Pacientes
-          </NavLink>
-          <NavLink to="/secretaria/medicos">
-            <FaUserMd /> Médicos
           </NavLink>
         </nav>
         <button onClick={handleLogout}>

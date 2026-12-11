@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { FaUserCircle, FaLock } from 'react-icons/fa'
 import { MdEmail } from 'react-icons/md'
 import { api } from '../services/api'
-import { perfilDoToken, rotaDoPerfil } from '../services/auth'
+import { perfilDoToken, rotaDoPerfil, perfilAtual } from '../services/auth'
 
 import './Login.css'
 
@@ -16,7 +16,9 @@ export default function Login(){
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
-
+    const painel = rotaDoPerfil[perfilAtual()]
+      if (painel) return <Navigate to={painel} replace />
+      
     async function handleSubmit(e) {
     e.preventDefault()
     setError('')

@@ -10,6 +10,11 @@ export function perfilDoToken(token) {
   }
 }
 
+export function perfilAtual() {
+  const token = getToken()
+  return token ? perfilDoToken(token) : null
+}
+
 export function logout() {
   localStorage.removeItem('token')
   sessionStorage.removeItem('token')
@@ -18,4 +23,5 @@ export function logout() {
 export const rotaDoPerfil = {
   secretaria: '/secretaria',
   medico: '/medico',
+  paciente: '/paciente',
 }
