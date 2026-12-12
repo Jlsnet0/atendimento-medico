@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../services/api'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE')
@@ -188,9 +189,9 @@ const doDia = consultas
             onChange={(e) => setData(e.target.value)}
           />
         </label>
-        <button className="sec-btn" onClick={abrirNovo}>
+        <Link to="/secretaria/agendar" className="sec-btn">
           + Nova consulta
-        </button>
+        </Link>
       </div>
 
       {mensagem && (
