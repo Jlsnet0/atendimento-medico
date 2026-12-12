@@ -2,7 +2,7 @@ CREATE DATABASE IF NOT EXISTS atendimento_medico
     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE atendimento_medico;
 
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(120) NOT NULL,
     email VARCHAR(160) NOT NULL UNIQUE,
@@ -17,7 +17,7 @@ CREATE TABLE usuarios (
                     ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE TABLE consultas (
+CREATE TABLE IF NOT EXISTS consultas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     paciente_id INT NOT NULL,
     medico_id INT NOT NULL,
